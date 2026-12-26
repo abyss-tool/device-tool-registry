@@ -1,0 +1,72 @@
+name: Android CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Core self-test + KSP contract + Android assemble + Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-35 build-tools;35.0.0 platform-tools'
+
+      - name: Set up Gradle 8.11.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+          cache-read-only: false
+
+      - name: Pure-JVM core self-test (adversarial, no Android SDK)
+        run: gradle :device-tools-core:check --stacktrace --no-daemon
+
+      - name: KSP processor tests + generator contract
+        run: gradle :device-tools-ksp:test :device-tools-ksp:runGeneratorContract --stacktrace --no-daemon
+
+      - name: Assemble Android library + ADK adapter + sample, run unit tests
+        run: |
+          gradle :device-tools-android:assembleDebug :device-tools-adk:assembleDebug :sample:assembleDebug \
+                :device-tools-android:testDebugUnitTest --stacktrace --no-daemon
+
+      - name: Lint
+        run: gradle :device-tools-android:lintDebug :device-tools-adk:lintDebug --stacktrace --no-daemon
+
+      - name: Tool surface count
+        run: gradle :printToolSurface --no-daemon
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: device-tool-registry-reports
+          path: |
+            **/build/reports/**
+            **/build/test-results/**
+            device-tools-android/build/outputs/aar/*.aar
+            device-tools-adk/build/outputs/aar/*.aar
+            sample/build/outputs/apk/debug/*.apk
+          if-no-files-found: warn
