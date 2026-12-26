@@ -1,0 +1,16 @@
+.gradle/
+**/build/
+**/.cxx/
+local.properties
+.idea/
+*.iml
+.DS_Store
+.verify-toolchain/
+.toolchain/
+out/
+*.class
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+
+__pycache__/
+*.pyc

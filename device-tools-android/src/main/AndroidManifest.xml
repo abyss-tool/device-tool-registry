@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  设计决策：库本身不声明任何 uses-permission。
+  权限清单由宿主按需复制到自己的 Manifest，避免「一行依赖」把短信/通讯录/日历
+  等高危权限悄悄合并进宿主应用。用 DeviceTools.manifestSnippet(registry) 生成清单。
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" />
